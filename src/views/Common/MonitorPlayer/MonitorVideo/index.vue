@@ -1,10 +1,10 @@
 <template>
-    <div ref="videoRef" :class="['monitor-video-container', videoElementId]">
+    <div ref="videoRef" :class="['monitor-video-container', videoElementId]" data-webgl-scope="monitor-video">
         <div v-if="videoIsError" class="monitor-video-error">
             <div class="monitor-video-error-text">{{ i18n.global.t('meos_control_web.video_unavailable') }}</div>
             <m-button :loading="refreshLoading" :width="64" type="text" @click="onRefresh">{{ i18n.global.t('meos_control_web.refresh') }}</m-button>
         </div>
-        <video v-else-if="realTimeStreamProtocol() === 'hls'" :id="videoId" class="monitor-video" muted autoplay></video>
+        <video v-else-if="isNativeVideoProtocol()" :id="videoId" class="monitor-video" muted autoplay></video>
         <div v-else :id="videoId" class="monitor-video" />
         <div v-if="!videoIsError && false" :class="['monitor-video-toolbar', { fullscreen: isFullScreen }]">
             <div v-if="!isRealTime && !isDHRTSP()" class="monitor-video-toolbar-box">
@@ -69,6 +69,7 @@ import useVideo from './hooks/useVideo';
 import useProgress from './hooks/useProgress';
 
 import { urlContain } from '@/utils';
+import { releaseWebGLContexts } from '../webglContextManager';
 
 const packageName = urlContain('meos-autocontrol-web-edge') ? 'meos-autocontrol-web-edge' : 'meos-control-web';
 
@@ -195,12 +196,19 @@ const agreementMap = {
     hls: VIDEO_PROTOCOL.HLS,
     rtsp: VIDEO_PROTOCOL.DHRTSP,
     hikrtsp: VIDEO_PROTOCOL.HIKRTSP,
-    wss: VIDEO_PROTOCOL.HIK
+    wss: VIDEO_PROTOCOL.HIK,
+    webrtc: VIDEO_PROTOCOL.WEBRTC
 };
 
 const realTimeStreamProtocol = () => {
     const env = getPlayerEnv();
     return env?.realTimeStreamProtocol || props.selectObj?.realTimeStreamProtocol;
+};
+
+// 需要原生 video 标签承载的协议（hls / webrtc 均直接渲染 video）
+const isNativeVideoProtocol = () => {
+    const p = realTimeStreamProtocol();
+    return p === 'hls' || p === 'webrtc';
 };
 
 const agreementType = () => {
@@ -247,7 +255,13 @@ const toLoadVideo = async (showFullScreenLoading = true) => {
         if (!loadRes?.error) {
             videoIsError.value = false;
             await nextTick();
-            monitorVideoOptControl.value?.play();
+            try {
+                await monitorVideoOptControl.value?.play();
+            } catch (e) {
+                // 源切换中断属正常，不标记错误
+                if (e?.name === 'AbortError') return;
+                throw e;
+            }
             closeLoading?.();
             videoIsError.value = false;
         } else {
@@ -334,6 +348,9 @@ onBeforeUnmount(() => {
         monitorVideoInstance.value.destroy();
         console.log('<<<<<<<destory>>>> 成功');
     }
+
+    // 释放本播放器创建的 WebGL context（SDK 销毁时不释放，只能靠 GC，累积会挤掉 3D 场景的 context）
+    releaseWebGLContexts(videoRef.value);
 });
 
 defineExpose({

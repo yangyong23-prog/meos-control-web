@@ -261,16 +261,20 @@ watch(
 );
 const videoElementId = `video_element_${uuid(5)}`;
 const emits = defineEmits(['close']);
-const tabList = [
-    {
-        id: VIDEO_TYPE.REAL_TIME,
-        name: i18n.global.t('meos_control_web.realtime_video')
-    },
-    {
-        id: VIDEO_TYPE.PLAY_BACK,
-        name: i18n.global.t('meos_control_web.historical_video')
-    }
-];
+const tabList = computed(() => {
+    const list = [
+        {
+            id: VIDEO_TYPE.REAL_TIME,
+            name: i18n.global.t('meos_control_web.realtime_video')
+        },
+        {
+            id: VIDEO_TYPE.PLAY_BACK,
+            name: i18n.global.t('meos_control_web.historical_video')
+        }
+    ];
+    // WebRTC 暂仅支持实时播放，隐藏回放Tab
+    return protocol.value === 'webrtc' ? list.filter(i => i.id !== VIDEO_TYPE.PLAY_BACK) : list;
+});
 const chooseModel = ref(VIDEO_TYPE.REAL_TIME);
 const dateScope = `${getDayjsTz().subtract(90, 'day').format('YYYY.MM.DD')}-${getDayjsTz().format('YYYY.MM.DD')}`;
 
