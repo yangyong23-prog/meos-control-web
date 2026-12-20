@@ -1,0 +1,17 @@
+packages: []
+
+# pnpm ≥12 不再读 package.json 的 pnpm 字段，overrides 迁移至此
+overrides:
+  local-pkg: 1.1.1
+
+# pnpm ≥12 默认拒绝未批准的依赖构建脚本（ERR_PNPM_IGNORED_BUILDS），
+# 这些包在老流水线（pnpm 9）时代就正常执行构建，按原有行为放开
+allowBuilds:
+  core-js: true
+  esbuild: true
+  vue-demi: true
+
+# pnpm ≥11 不再从 .npmrc 读 pnpm 专属设置，供应链发布时间冷却检查的豁免
+# 必须写在这里（基线对附加工程也会传 --config.minimum-release-age=0，
+# 此处配置保证本地 pnpm 11+ 直接 install 时同样生效）
+minimumReleaseAge: 0

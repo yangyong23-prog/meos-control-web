@@ -1,0 +1,18 @@
+packages: []
+
+# pnpm ≥12 不再读 package.json 的 pnpm 字段，overrides 迁移至此
+overrides:
+  local-pkg: 1.1.1
+
+# pnpm ≥12 默认拒绝未批准的依赖构建脚本（ERR_PNPM_IGNORED_BUILDS），
+# 这些包在老流水线（pnpm 9）时代就正常执行构建，按原有行为放开
+allowBuilds:
+  '@parcel/watcher': true
+  core-js: true
+  esbuild: true
+  vue-demi: true
+
+# pnpm ≥11 不再从 .npmrc 读 pnpm 专属设置，供应链发布时间冷却检查的豁免
+# （原 .npmrc 的 minimum-release-age=0 已失效）必须写在这里，否则 lock file
+# 里出现冷却窗口内新发布的包时 install 报 ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION
+minimumReleaseAge: 0

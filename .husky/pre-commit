@@ -2,10 +2,49 @@
 . "$(dirname -- "$0")/_/husky.sh"
 
 echo "[pre-commit] 校验暂存区文件的 ESLint / Prettier 规则..."
-pnpm exec lint-staged
 
-if git diff --cached --name-only --diff-filter=ACMR | grep -E '\.(js|ts|vue)$' > /dev/null; then
-	pnpm run impact:report -- --staged
-else
-	echo "[impact-report] 暂存区无 js/ts/vue 变更，跳过生成"
+staged_files=$(git diff --cached --name-only --diff-filter=ACMR)
+if [ -z "$staged_files" ]; then
+    echo "[pre-commit] 无暂存变更，跳过"
+    exit 0
 fi
+
+# 本仓库根目录无 package.json，各子项目独立安装；
+# 按暂存文件向上查找所属子项目（最近的含 package.json 目录），去重后逐个执行 lint-staged
+project_dirs=$(echo "$staged_files" | while read -r f; do
+    d=$(dirname "$f")
+    while [ "$d" != "." ]; do
+        if [ -f "$d/package.json" ]; then
+            echo "$d"
+            break
+        fi
+        d=$(dirname "$d")
+    done
+done | sort -u)
+
+status=0
+for d in $project_dirs; do
+    # 项目未声明 lint-staged（无配置/未安装）则跳过，避免 pnpm exec 报 Command not found
+    if ! grep -q '"lint-staged"' "$d/package.json"; then
+        echo "[pre-commit] $d 未配置 lint-staged，跳过"
+        continue
+    fi
+    echo "[pre-commit] lint-staged @ $d"
+    if ! (cd "$d" && pnpm exec lint-staged); then
+        status=1
+    fi
+done
+
+if [ "$status" -ne 0 ]; then
+    echo "[pre-commit] lint-staged 校验未通过，提交中止"
+    exit 1
+fi
+
+# impact-report 脚本仅依赖 node 标准库，直接以 node 执行（其内部自行切换到仓库根）
+if echo "$staged_files" | grep -E '\.(js|ts|vue)$' > /dev/null; then
+    node apps/web/meos-control-web/scripts/generate-impact-report.cjs --staged || status=1
+else
+    echo "[impact-report] 暂存区无 js/ts/vue 变更，跳过生成"
+fi
+
+exit $status

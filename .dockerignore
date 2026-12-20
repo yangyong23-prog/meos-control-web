@@ -1,0 +1,61 @@
+# =========================================================================
+# 根 .dockerignore：docker build -f k8s/ci-infra/web/Dockerfile 时的
+# 构建排除清单（基线不提供 ignore；仓库自带的 per-Dockerfile ignore
+# k8s/ci-infra/web/Dockerfile.dockerignore 已随 web 目录删除，按 Docker
+# 规则回退使用本根文件）。
+#
+# 镜像只需要仓库根的构建产物：
+#   <WEB_ARTIFACT_DIR>/（主服务，如 meoi-aim-rcrm-web/）
+#   web-append/（WEB_APPEND_APPS 附加服务产物）
+# ⚠️ 切勿排除以上两个产物目录
+# =========================================================================
+
+# 源代码与依赖（前端构建在 CI 先行完成，产物已同步到仓库根）
+apps/
+packages/
+node_modules/
+**/node_modules/
+
+# 新流水线构建期拉取的中央基线克隆（Dockerfile 不 COPY 它）
+.ci-infra/
+
+# 老链路遗留目录（已删除，防御性排除防止本地残留混入）
+k8s-web/
+
+# CI/CD 与文档
+.gitea/
+docs/
+.github/
+
+# 版本控制与 IDE
+.git
+.gitattributes
+.gitignore
+.qoder/
+.vscode/
+.idea/
+.agents/
+
+# 测试与缓存产物
+coverage/
+test-results/
+playwright-report/
+.turbo/
+**/.turbo/
+*.timestamp-*.mjs
+.eslintcache
+**/.eslintcache
+
+# 本地环境文件（含密钥）
+.env
+.env.*
+*.local
+.npmrc.local
+
+# 归档与杂项（归档.zip 约 141MB，绝不能进构建上下文）
+*.zip
+*.md
+pnpm-lock.yaml
+turbo.json
+.DS_Store
+Thumbs.db

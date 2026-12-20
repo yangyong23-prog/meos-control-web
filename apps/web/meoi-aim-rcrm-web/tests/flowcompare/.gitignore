@@ -1,0 +1,3 @@
+# 原始全量图数据 dump（不入库）
+# 瘦身版 fixture 见 mock/（由 tools/minifyChart.mjs 生成）；mock-raw 仅供本地重新抽取/校验。
+mock-raw/
