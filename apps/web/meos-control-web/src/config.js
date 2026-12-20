@@ -1,3 +1,5 @@
+import { resolveStrictPrefix, resolveEdgeOnlyPrefix } from '@/utils/opt/strictPrefix';
+
 const isDev = import.meta.env.MODE === 'development';
 const proxyHit = '/proxy-api'; // 代理命中前嘴，对应 vite.config.ts 中 server.proxy['/proxy-api']
 
@@ -60,6 +62,13 @@ const getInterfacePrefix = (...params) => {
         const nameSpace = params[0];
         const nameSpaceSpare = params[1];
         const serverCode = params[2];
+        // opt：OPT_NO_CLOUD_FALLBACK 打开时边缘前缀只认 meosEnv，不回落 apmCommonEnv（云端）
+        if (nameSpace === 'meosEnv' && nameSpaceSpare === 'apmCommonEnv') {
+            const edgeOnly = resolveEdgeOnlyPrefix(serverCode);
+            if (edgeOnly !== null) {
+                return edgeOnly;
+            }
+        }
         urlPerfix =
             window.proxy?.[nameSpace]?.[serverCode] || window[nameSpace]?.[serverCode] || window.proxy?.[nameSpaceSpare]?.[serverCode] || window[nameSpaceSpare]?.[serverCode];
     }
@@ -162,7 +171,8 @@ export const INTERFACE_PREFIX_BDTP_ELECTRICITY = getInterfacePrefix('meosEnv', '
 // window.proxy?.apmCommonEnv?.INTERFACE_PREFIX_MEOS ||
 // window.apmCommonEnv?.INTERFACE_PREFIX_MEOS; // moes 后端服务
 
-export const INTERFACE_PREFIX_MEOS_DTP = getInterfacePrefix('meosEnv', 'apmCommonEnv', 'INTERFACE_PREFIX_MEOS_DTP');
+// opt W1：开关 OPT_STRICT_EDGE_PREFIX 打开后只认 meosEnv，未配置时拦截，不回落 apmCommonEnv（云端网关）
+export const INTERFACE_PREFIX_MEOS_DTP = resolveStrictPrefix('INTERFACE_PREFIX_MEOS_DTP', () => getInterfacePrefix('meosEnv', 'apmCommonEnv', 'INTERFACE_PREFIX_MEOS_DTP'));
 // '/meos-control-server-edge' ||
 // window.proxy?.meosEnv?.INTERFACE_PREFIX_MEOS_DTP ||
 // window.meosEnv?.INTERFACE_PREFIX_MEOS_DTP ||
@@ -217,7 +227,16 @@ export const INTERFACE_PREFIX_YUSHU_CDN = getInterfacePrefix('meosEnv', 'apmComm
 // window.proxy?.apmCommonEnv?.INTERFACE_PREFIX_YUSHU_CDN ||
 // window.apmCommonEnv?.INTERFACE_PREFIX_YUSHU_CDN;
 
-export const INTERFACE_PREFIX_MEOS_SOCKET = getInterfacePrefix('meosEnv', 'apmCommonEnv', 'INTERFACE_PREFIX_MEOS_SOCKET');
+// opt：盒子上 meosEnv 可以只写同源相对路径（如 /meos-control-server-edge），这里按当前页面协议和主机补成 ws(s):// 绝对地址，
+// 这样同一份配置在 IP 入口和域名入口都能用。绝对地址、占位前缀（/__meosEnv_missing__/）保持原样。
+const toSocketUrl = prefix => {
+    if (typeof prefix !== 'string' || !prefix.startsWith('/') || prefix.startsWith('/__meosEnv_missing__/') || typeof window === 'undefined' || !window.location) {
+        return prefix;
+    }
+    const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    return `${scheme}://${window.location.host}${prefix}`;
+};
+export const INTERFACE_PREFIX_MEOS_SOCKET = toSocketUrl(getInterfacePrefix('meosEnv', 'apmCommonEnv', 'INTERFACE_PREFIX_MEOS_SOCKET'));
 // window.proxy?.meosEnv?.INTERFACE_PREFIX_MEOS_SOCKET ||
 // window.meosEnv?.INTERFACE_PREFIX_MEOS_SOCKET ||
 // window.proxy?.apmCommonEnv?.INTERFACE_PREFIX_MEOS_SOCKET ||
@@ -266,7 +285,8 @@ export const MEOS_MONITOR_CONTROL_DEBOUNCE_WAIT = getInterfacePrefix('meosEnv', 
 // window.proxy?.apmCommonEnv?.MEOS_MONITOR_CONTROL_DEBOUNCE_WAIT ||
 // window.apmCommonEnv?.MEOS_MONITOR_CONTROL_DEBOUNCE_WAIT;
 
-export const INTERFACE_PREFIX_AI_AUTORUN = getInterfacePrefix('meosEnv', 'apmCommonEnv', 'INTERFACE_PREFIX_AI_AUTORUN');
+// opt：ai-autorun-agent-edge 不在新边缘架构内（11-19），OPT_STRICT_EDGE_PREFIX 打开且 meosEnv 未配时静默禁用，不回落云端
+export const INTERFACE_PREFIX_AI_AUTORUN = resolveStrictPrefix('INTERFACE_PREFIX_AI_AUTORUN', () => getInterfacePrefix('meosEnv', 'apmCommonEnv', 'INTERFACE_PREFIX_AI_AUTORUN'));
 
 export const INTERFACE_PREFIX_MID_CALENDAR = getInterfacePrefix('meosEnv', 'apmCommonEnv', 'INTERFACE_PREFIX_MID_CALENDAR');
 

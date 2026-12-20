@@ -14,6 +14,7 @@ import { INTERFACE_PREFIX_MEOS } from '@/config';
 import { isArray } from 'lodash';
 import { getDayjsTz } from './globalVariables';
 import useStore from '@/store';
+import { optOn, OPT_SWITCH } from '@/utils/opt/optSwitch';
 
 // 是否是边环境
 export const isEdge = () => {
@@ -37,7 +38,8 @@ export const isEdge = () => {
 export const isMeosFrame = () => window['frame-source'] === 'meos-frame';
 
 // 是否启用异常事件/风险事件功能（meos-frame 宿主下禁用数据获取与 UI 展示）
-export const isAbnormalRiskEventEnabled = () => !isMeosFrame();
+// opt：OPT_HIDE_ABNORMAL_EVENTS（window.meosEnv，默认关闭）打开时同样禁用，沿用上游这一个判断口
+export const isAbnormalRiskEventEnabled = () => !isMeosFrame() && !optOn(OPT_SWITCH.HIDE_ABNORMAL_EVENTS);
 
 export const abnormalJumpFun = params => {
     console.log(params, 123);
