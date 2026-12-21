@@ -41,7 +41,8 @@ import { isPipe } from '@/views/GraphMVC/utils/classCodeJudge';
 
 const { M2FOOT, MM2FOOT, ResourceTracker } = THREE.baseUtils;
 
-const WIREFRAME_SCENE_NAME = '01_building_management';
+// 01_building_management 场景已由建模侧取消（2026-12-21），整楼视图改用与通用运行监控一致的 07_building_relation
+const WIREFRAME_SCENE_NAME = '07_building_relation';
 const D3_SCENE_NAME = '05_building_classic';
 const SPACE_ROOM_SCENE_NAME = '06_building_exquisite';
 

@@ -31,7 +31,7 @@
         <div class="close" @click.stop="close">
             <CloseVideo class="close-video" style="width: 32px; height: 32px"></CloseVideo>
         </div>
-        <div class="player-warp">
+        <div ref="playerWarpRef" class="player-warp" data-webgl-scope="mutiple-player">
             <div v-if="!showTips" id="mutiplePlayer" :style="{ width: '100%', height: '100%' }"></div>
         </div>
         <div v-show="Number(totalPageNumberRef) > 1" class="footer">
@@ -55,6 +55,7 @@ import ErrorTips from '@/assets/svg/video/error-tips.svg';
 import { urlContain } from '@/utils';
 import useStore from '@/store';
 import { getPlayerEnv } from '../MonitorPlayer/loadPlayerEnv';
+import { releaseWebGLContexts } from '../MonitorPlayer/webglContextManager';
 import TimeInput from './TimeInput.vue';
 import VideoError from './VideoError.vue';
 const packageName = urlContain('meos-autocontrol-web-edge') ? 'meos-autocontrol-web-edge' : 'meos-control-web';
@@ -181,9 +182,13 @@ const init = () => {
     chooseModelChange();
 };
 
+const playerWarpRef = ref();
+
 const destroy = () => {
     player?.destroy();
     player = null;
+    // 释放本播放器创建的 WebGL context（SDK 销毁时不释放，只能靠 GC）
+    releaseWebGLContexts(playerWarpRef.value);
 };
 
 const chooseModelChange = () => {

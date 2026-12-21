@@ -228,7 +228,11 @@ export const INTERFACE_PREFIX_BDTP_DMP_RWD = getInterfacePrefix('meosEnv', 'apmC
 // window.proxy?.apmCommonEnv?.INTERFACE_PREFIX_BDTP_DMP_RWD ||
 // window.apmCommonEnv?.INTERFACE_PREFIX_BDTP_DMP_RWD;
 
-export const INTERFACE_PREFIX_YUSHU_CDN = getInterfacePrefix('meosEnv', 'apmCommonEnv', 'INTERFACE_PREFIX_YUSHU_CDN');
+// 3D 模型文件（fbx）在 Web Worker 里用 fetch/Request 加载，Worker（blob URL）没有页面的 base URL，
+// 相对路径（如边缘的 /paas-filetransfer-server-edge/downloadFile?fileURL=...）会报 Failed to parse URL，
+// 导致 worker 超时、3D 场景加载不出来。这里统一转成以当前页面 origin 开头的绝对地址。
+const toAbsoluteUrl = url => (typeof url === 'string' && url.startsWith('/') && !url.startsWith('//') ? `${window.location.origin}${url}` : url);
+export const INTERFACE_PREFIX_YUSHU_CDN = toAbsoluteUrl(getInterfacePrefix('meosEnv', 'apmCommonEnv', 'INTERFACE_PREFIX_YUSHU_CDN'));
 // export const INTERFACE_PREFIX_YUSHU_CDN = 'https://cdn.meos.center';
 // window.proxy?.meosEnv?.INTERFACE_PREFIX_YUSHU_CDN ||
 // window.meosEnv?.INTERFACE_PREFIX_YUSHU_CDN ||
